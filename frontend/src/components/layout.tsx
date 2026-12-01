@@ -45,10 +45,9 @@ export function AppLayout({ children, admin = false }: { children: ReactNode; ad
 
   return (
     <div className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-[240px_1fr]">
-      {bookingUpdate && (
+      {!admin && bookingUpdate && (
         <BookingUpdateDialog
           update={bookingUpdate}
-          admin={admin}
           onDismiss={dismissBookingUpdate}
         />
       )}

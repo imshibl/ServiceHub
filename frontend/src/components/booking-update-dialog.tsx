@@ -8,11 +8,9 @@ import { StatusBadge } from "@/components/status";
 
 export function BookingUpdateDialog({
   update,
-  admin,
   onDismiss,
 }: {
   update: BookingStatusEvent;
-  admin: boolean;
   onDismiss: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -24,7 +22,7 @@ export function BookingUpdateDialog({
     return () => dialog.close();
   }, []);
 
-  const bookingPath = admin ? "/admin/bookings" : `/bookings/${update.booking_id}`;
+  const bookingPath = `/bookings/${update.booking_id}`;
 
   return (
     <dialog
@@ -64,9 +62,7 @@ export function BookingUpdateDialog({
         </div>
 
         <p id="booking-update-description" className="mt-5 text-sm text-slate-600">
-          {admin
-            ? "A service request status has changed."
-            : "Your service request status has changed."}
+          Your service request status has changed.
         </p>
         <div className="mt-4 flex items-center gap-2 text-sm text-slate-600">
           <span>New status:</span>
