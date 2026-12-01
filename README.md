@@ -180,7 +180,11 @@ See [docs/API.md](docs/API.md) for endpoint details. The interactive OpenAPI spe
 
 ## Deployment
 
-**Public deployment:** Not currently deployed. Run locally using the Docker instructions above.
+**Deployed URLs:**
+
+- Frontend: [https://servicehub-test.vercel.app](https://servicehub-test.vercel.app)
+- Backend API: [https://backend-amber-nine-72.vercel.app](https://backend-amber-nine-72.vercel.app)
+- Swagger UI: [https://backend-amber-nine-72.vercel.app/docs](https://backend-amber-nine-72.vercel.app/docs)
 
 - See the step-by-step [Vercel frontend and backend deployment guide](docs/VERCEL_DEPLOYMENT.md).
 - The backend can also run on Render or Railway as a Python web service.
