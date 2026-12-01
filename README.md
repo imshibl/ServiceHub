@@ -1,0 +1,191 @@
+# ServiceHub
+
+ServiceHub is a full-stack service booking and order-management application built as a modular monolith.
+
+## Stack
+
+- Frontend: Next.js App Router, TypeScript, Tailwind CSS, TanStack Query, React Hook Form, Zod
+- Backend: Python 3.11+, FastAPI, SQLAlchemy 2.0, Pydantic v2, Alembic, PostgreSQL
+- Authentication: JWT bearer tokens and bcrypt password hashing
+- Session renewal: rotating, database-backed refresh tokens in HttpOnly cookies
+- Live updates: authenticated WebSocket notifications for booking status changes
+- Local infrastructure: Docker Compose
+
+## Architecture
+
+The frontend is organized around customer and administrator route groups and calls the API through a shared typed client. The backend follows `Router -> Service -> Repository -> Database`; API routers only handle HTTP concerns, services own business rules and transactions, and repositories own SQLAlchemy queries.
+
+Important decisions:
+
+- A modular monolith keeps deployment and local development simple while preserving clear API, business, persistence, and UI boundaries.
+- PostgreSQL UUID keys, foreign keys, indexes, numeric prices, and a booking price snapshot protect relational integrity and historical totals. Services are soft-deactivated rather than deleted.
+- Access JWTs are short-lived. Opaque refresh tokens rotate on use, are stored as hashes, and travel in HttpOnly cookies.
+- WebSocket booking events authenticate with an access token sent after connection. The in-process connection manager is intentionally single-instance; scaling to multiple backend replicas requires shared pub/sub.
+- Booking date checks do not claim exclusive time-slot availability; no concurrency-safe availability model exists.
+
+## Database relationships
+
+See [docs/ERD.md](docs/ERD.md) for the standalone schema diagram.
+
+```mermaid
+erDiagram
+    USERS ||--o{ BOOKINGS : creates
+    SERVICES ||--o{ BOOKINGS : includes
+
+    USERS {
+        uuid id PK
+        string name
+        string email UK
+        string password_hash
+        enum role
+        boolean is_active
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    SERVICES {
+        uuid id PK
+        string name
+        text description
+        numeric price
+        integer duration_minutes
+        boolean is_active
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    BOOKINGS {
+        uuid id PK
+        uuid user_id FK
+        uuid service_id FK
+        date booking_date
+        time start_time
+        text customer_notes
+        enum status
+        numeric total_price
+        timestamptz created_at
+        timestamptz updated_at
+    }
+```
+
+`total_price` is copied from the service when a booking is created. Services are deactivated rather than deleted. PostgreSQL indexes cover email, booking ownership, service ownership, booking status, and date/status combinations. The system rejects past booking dates and inactive services but does not claim or implement exclusive slot availability.
+
+WebSocket connections are managed in-process; run a single backend instance unless a shared pub/sub layer is introduced.
+
+## Local setup
+
+### Run the complete application with Docker
+
+Docker Compose starts PostgreSQL, the API, and the Next.js frontend.
+
+```bash
+docker compose up --build -d
+docker compose exec backend alembic upgrade head
+docker compose exec backend python -m app.db.seed
+```
+
+Open `http://localhost:3000`. Swagger is available at `http://localhost:8000/docs`.
+
+### Run services separately
+
+```bash
+cd backend
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+cp .env.example .env
+.venv/bin/alembic upgrade head
+.venv/bin/python -m app.db.seed
+.venv/bin/uvicorn app.main:app --reload --port 8000
+```
+
+For this mode, provide a PostgreSQL instance and set `DATABASE_URL` in `backend/.env`.
+In a second terminal:
+
+```bash
+cd frontend
+cp .env.example .env.local
+npm ci
+npm run dev
+```
+
+Create a new administrator securely:
+
+```bash
+cd backend
+.venv/bin/python -m app.core.create_admin \
+  --name "Administrator" \
+  --email "admin@example.com" \
+  --password "ReplaceWithAStrongPassword!"
+```
+
+For production deployments where the frontend and API are on different sites, configure `REFRESH_COOKIE_SECURE=true` and `REFRESH_COOKIE_SAMESITE=none`. The refresh endpoint also validates the request `Origin` against `CORS_ORIGINS`.
+
+## Demo credentials
+
+These are created by `python -m app.db.seed`:
+
+- Admin: `admin@servicehub.demo` / `Admin123!`
+- Customer: `customer@servicehub.demo` / `Customer123!`
+
+Demo credentials are for local development only.
+
+## Tests
+
+```bash
+cd backend
+.venv/bin/python -m pytest -q
+```
+
+The suite uses an isolated in-memory SQLite database and tests registration, login, authorization, ownership, inactive services, and status transitions.
+
+## API
+
+See [docs/API.md](docs/API.md) for endpoint details. The interactive OpenAPI specification is at `http://localhost:8000/docs`.
+
+- Auth: `POST /auth/register`, `POST /auth/login`, `GET /auth/me`
+- Session: `POST /auth/refresh` rotates the HttpOnly refresh cookie; `POST /auth/logout` revokes it
+- Services: `GET /services`, `GET /services/{id}`, `POST /services`, `PATCH /services/{id}`, `DELETE /services/{id}`
+- Customer bookings: `POST /bookings`, `GET /bookings/me`, `GET /bookings/{id}`, `PATCH /bookings/{id}/cancel`
+- Admin: `GET /admin/dashboard`, `GET /admin/bookings`, `PATCH /admin/bookings/{id}/status`, `GET /admin/users`
+- Realtime: connect to `/api/v1/ws/bookings`, then send `{"type":"auth","token":"<access-token>"}`. Authenticated administrators receive all booking status changes; customers receive changes for their own bookings.
+
+## Deployment
+
+**Public deployment:** Not currently deployed. Run locally using the Docker instructions above.
+
+- Frontend: deploy `frontend/` to Vercel and set `NEXT_PUBLIC_API_URL` to the public backend URL.
+- Backend: deploy `backend/` to Render or Railway as a Python web service. Set `DATABASE_URL`, `JWT_SECRET_KEY`, `JWT_ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES`, and `CORS_ORIGINS`.
+- Database: provision managed PostgreSQL and run `alembic upgrade head` during deployment or as a release command.
+- Generate a strong random `JWT_SECRET_KEY`; never use the development fallback in production.
+
+## Submission files
+
+- [API documentation](docs/API.md)
+- [Database ER diagram](docs/ERD.md)
+- [Environment variable examples](backend/.env.example) and [frontend environment example](frontend/.env.example)
+- [Application screenshots](docs/screenshots/)
+- [Deployment instructions](DEPLOYMENT.md)
+
+## Application screenshots
+
+Captured from the running local application:
+
+### Customer service catalog
+
+![Customer service catalog](docs/screenshots/customer-services.png)
+
+### Administrator dashboard
+
+![Administrator dashboard](docs/screenshots/admin-dashboard.png)
+
+### Administrator booking management
+
+![Administrator booking management](docs/screenshots/admin-bookings.png)
+
+### Administrator service management
+
+![Administrator service management](docs/screenshots/admin-services.png)
+
+### Sign-in page
+
+![ServiceHub sign-in page](docs/screenshots/login.png)

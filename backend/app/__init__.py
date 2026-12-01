@@ -1,0 +1,1 @@
+"""ServiceHub FastAPI application package."""
