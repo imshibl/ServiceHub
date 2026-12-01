@@ -11,6 +11,35 @@ ServiceHub is a full-stack service booking and order-management application buil
 - Live updates: authenticated WebSocket notifications for booking status changes
 - Local infrastructure: Docker Compose
 
+## Implemented features
+
+### Customer experience
+
+- Customer registration, sign-in, and session restoration through rotating refresh tokens.
+- Browse and search active services; view service descriptions, pricing, and duration.
+- Create a booking with date, start time, and optional customer notes.
+- View booking history and individual booking details, including status and price.
+- Cancel bookings while their status is `PENDING` or `CONFIRMED`.
+- Receive live booking status updates over an authenticated WebSocket.
+
+### Administrator experience
+
+- Admin sign-in using the shared login route; role-specific navigation and admin-protected APIs.
+- Dashboard counts for bookings, active services, customers, and pending bookings.
+- List registered users/customers.
+- View and update booking statuses using centrally validated transitions.
+- Create and deactivate services in the admin UI. The service API also supports editing service details and pricing.
+- Paginate and filter admin booking API results by status, date, and customer.
+
+### Backend, security, and data
+
+- FastAPI REST API with validation, pagination, sorting, consistent error responses, and Swagger/OpenAPI docs.
+- Password hashing, short-lived JWT access tokens, persisted hashed refresh tokens, refresh rotation, logout/revocation, and role-based authorization.
+- Booking ownership checks; customer IDs are always derived from the authenticated user.
+- Booking transition rules, inactive-service checks, past-date checks, row-level locking for concurrent status changes, and immutable booking price snapshots.
+- PostgreSQL schema with UUID keys, foreign keys, indexes, numeric prices, soft-deactivated services, and Alembic migrations.
+- Docker Compose for PostgreSQL, backend, and frontend; isolated backend tests for authentication, permissions, booking rules, refresh rotation, and WebSockets.
+
 ## Architecture
 
 The frontend is organized around customer and administrator route groups and calls the API through a shared typed client. The backend follows `Router -> Service -> Repository -> Database`; API routers only handle HTTP concerns, services own business rules and transactions, and repositories own SQLAlchemy queries.
@@ -153,8 +182,8 @@ See [docs/API.md](docs/API.md) for endpoint details. The interactive OpenAPI spe
 
 **Public deployment:** Not currently deployed. Run locally using the Docker instructions above.
 
-- Frontend: deploy `frontend/` to Vercel and set `NEXT_PUBLIC_API_URL` to the public backend URL.
-- Backend: deploy `backend/` to Render or Railway as a Python web service. Set `DATABASE_URL`, `JWT_SECRET_KEY`, `JWT_ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES`, and `CORS_ORIGINS`.
+- See the step-by-step [Vercel frontend and backend deployment guide](docs/VERCEL_DEPLOYMENT.md).
+- The backend can also run on Render or Railway as a Python web service.
 - Database: provision managed PostgreSQL and run `alembic upgrade head` during deployment or as a release command.
 - Generate a strong random `JWT_SECRET_KEY`; never use the development fallback in production.
 
@@ -162,6 +191,7 @@ See [docs/API.md](docs/API.md) for endpoint details. The interactive OpenAPI spe
 
 - [API documentation](docs/API.md)
 - [Database ER diagram](docs/ERD.md)
+- [Vercel deployment guide](docs/VERCEL_DEPLOYMENT.md)
 - [Environment variable examples](backend/.env.example) and [frontend environment example](frontend/.env.example)
 - [Application screenshots](docs/screenshots/)
 - [Deployment instructions](DEPLOYMENT.md)

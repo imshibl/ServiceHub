@@ -19,10 +19,4 @@ Run `alembic upgrade head` against the same database before serving traffic. Con
 - `REFRESH_COOKIE_SAMESITE=none` when frontend and API are on different sites
 - `CORS_ORIGINS=https://your-vercel-domain.vercel.app`
 
-## Vercel frontend
-
-Set the project root to `frontend`, framework to Next.js, and environment variable:
-
-```text
-NEXT_PUBLIC_API_URL=https://your-backend-domain
-```
+For Vercel deployment of both frontend and backend, follow [docs/VERCEL_DEPLOYMENT.md](docs/VERCEL_DEPLOYMENT.md).
