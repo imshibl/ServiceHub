@@ -50,6 +50,7 @@ def test_websocket_receives_booking_status_change(db, client):
     with client.websocket_connect("/api/v1/ws/bookings") as websocket:
         websocket.send_json({"type": "auth", "token": token})
         assert websocket.receive_json() == {"type": "connected"}
+        assert not db.in_transaction()
         response = client.patch(
             f"/api/v1/admin/bookings/{booking.id}/status",
             headers={"Authorization": f"Bearer {admin_token}"},

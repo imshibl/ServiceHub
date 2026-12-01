@@ -40,7 +40,9 @@ async def booking_status_socket(websocket: WebSocket, db: Session = Depends(get_
             await websocket.close(code=4401, reason="Account unavailable")
             return
 
-        await booking_event_manager.connect(user.id, user.role, websocket)
+        user_role = user.role
+        db.close()
+        await booking_event_manager.connect(user.id, user_role, websocket)
         await websocket.send_json({"type": "connected"})
         while True:
             await websocket.receive_text()

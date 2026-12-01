@@ -5,8 +5,16 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import settings
 
+
+def _normalize_database_url(database_url: str) -> str:
+    for scheme in ("postgres://", "postgresql://"):
+        if database_url.startswith(scheme):
+            return f"postgresql+psycopg://{database_url[len(scheme):]}"
+    return database_url
+
+
 engine = create_engine(
-    settings.database_url,
+    _normalize_database_url(settings.database_url),
     pool_pre_ping=True,
     pool_size=1,
     max_overflow=0,
