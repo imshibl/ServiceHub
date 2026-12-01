@@ -1,21 +1,44 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { api, getToken } from "@/lib/api";
-import type { User } from "@/lib/types";
+import type { BookingStatus, User } from "@/lib/types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const SOCKET_URL = API_URL.replace(/^http/, "ws") + "/api/v1/ws/bookings";
 
-interface BookingStatusEvent {
+export interface BookingStatusEvent {
   type: "booking.status.updated";
   booking_id: string;
-  status: string;
+  status: BookingStatus;
 }
 
-export function useBookingStatusUpdates(enabled: boolean): void {
+const BOOKING_STATUSES: BookingStatus[] = [
+  "PENDING",
+  "CONFIRMED",
+  "IN_PROGRESS",
+  "COMPLETED",
+  "CANCELLED",
+];
+
+function isBookingStatusEvent(value: unknown): value is BookingStatusEvent {
+  if (typeof value !== "object" || value === null) return false;
+  const event = value as Record<string, unknown>;
+  return (
+    event.type === "booking.status.updated" &&
+    typeof event.booking_id === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event.booking_id) &&
+    typeof event.status === "string" &&
+    BOOKING_STATUSES.includes(event.status as BookingStatus)
+  );
+}
+
+export function useBookingStatusUpdates(
+  enabled: boolean,
+): [BookingStatusEvent | null, () => void] {
   const queryClient = useQueryClient();
+  const [latestUpdate, setLatestUpdate] = useState<BookingStatusEvent | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
@@ -40,13 +63,14 @@ export function useBookingStatusUpdates(enabled: boolean): void {
         socket?.send(JSON.stringify({ type: "auth", token }));
       };
       socket.onmessage = (message) => {
-        let event: BookingStatusEvent;
+        let payload: unknown;
         try {
-          event = JSON.parse(String(message.data)) as BookingStatusEvent;
+          payload = JSON.parse(String(message.data)) as unknown;
         } catch {
           return;
         }
-        if (event.type !== "booking.status.updated") return;
+        if (!isBookingStatusEvent(payload)) return;
+        setLatestUpdate(payload);
         void queryClient.invalidateQueries({ queryKey: ["admin-bookings"] });
         void queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
         void queryClient.invalidateQueries({ queryKey: ["my-bookings-page"] });
@@ -69,4 +93,6 @@ export function useBookingStatusUpdates(enabled: boolean): void {
       socket?.close();
     };
   }, [enabled, queryClient]);
+
+  return [enabled ? latestUpdate : null, () => setLatestUpdate(null)];
 }

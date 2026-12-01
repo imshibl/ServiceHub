@@ -7,6 +7,7 @@ import { CalendarDays, LayoutDashboard, LogOut, Settings, Users, Wrench } from "
 import { api, clearToken } from "@/lib/api";
 import type { User } from "@/lib/types";
 import { useBookingStatusUpdates } from "@/hooks/use-booking-status-updates";
+import { BookingUpdateDialog } from "@/components/booking-update-dialog";
 
 export function AppLayout({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
   const router = useRouter();
@@ -18,7 +19,7 @@ export function AppLayout({ children, admin = false }: { children: ReactNode; ad
       router.replace("/login");
     });
   }, [router]);
-  useBookingStatusUpdates(user !== null);
+  const [bookingUpdate, dismissBookingUpdate] = useBookingStatusUpdates(user !== null);
 
   const customerLinks = [
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -44,6 +45,13 @@ export function AppLayout({ children, admin = false }: { children: ReactNode; ad
 
   return (
     <div className="min-h-screen bg-slate-50 lg:grid lg:grid-cols-[240px_1fr]">
+      {bookingUpdate && (
+        <BookingUpdateDialog
+          update={bookingUpdate}
+          admin={admin}
+          onDismiss={dismissBookingUpdate}
+        />
+      )}
       <aside className="border-b border-slate-200 bg-white px-4 py-4 lg:min-h-screen lg:border-b-0 lg:border-r lg:px-3 lg:py-6">
         <div className="mb-6 flex items-center gap-2 px-2 text-lg font-bold text-slate-950">
           <span className="grid size-9 place-items-center rounded-lg bg-blue-600 text-white"><Settings size={18} /></span>
