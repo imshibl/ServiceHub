@@ -11,6 +11,13 @@ ServiceHub is a full-stack service booking and order-management application buil
 - Live updates: authenticated WebSocket notifications for booking status changes
 - Local infrastructure: Docker Compose
 
+## Production stack
+
+- Frontend: Next.js application deployed on Vercel.
+- Backend: FastAPI on Vercel's Python runtime, with WebSocket support.
+- Database: Supabase-hosted PostgreSQL. The backend uses Supabase's transaction pooler; Alembic migrations use a direct or session-pooler connection.
+- Realtime: WebSocket connections are supported without Redis. The event manager is in process memory, so notifications between different Vercel function instances are best-effort.
+
 ## Implemented features
 
 ### Customer experience
