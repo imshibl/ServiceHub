@@ -137,4 +137,4 @@ The server acknowledges with `{"type":"connected"}`. Status changes are sent as:
 }
 ```
 
-Admins receive all booking status changes; customers receive events only for their own bookings. WebSocket connections are tracked in process, so multiple API replicas need a shared pub/sub mechanism.
+Admins receive all booking status changes; customers receive events only for their own bookings. Connections are tracked in process memory, so run a single backend instance for reliable fan-out. A client disconnected during an event should refresh its booking data from the REST API after reconnecting.

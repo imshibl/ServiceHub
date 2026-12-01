@@ -49,7 +49,7 @@ Important decisions:
 - A modular monolith keeps deployment and local development simple while preserving clear API, business, persistence, and UI boundaries.
 - PostgreSQL UUID keys, foreign keys, indexes, numeric prices, and a booking price snapshot protect relational integrity and historical totals. Services are soft-deactivated rather than deleted.
 - Access JWTs are short-lived. Opaque refresh tokens rotate on use, are stored as hashes, and travel in HttpOnly cookies.
-- WebSocket booking events authenticate with an access token sent after connection. The in-process connection manager is intentionally single-instance; scaling to multiple backend replicas requires shared pub/sub.
+- WebSocket booking events authenticate with an access token sent after connection. The connection manager is in-process; run one backend instance for reliable event fan-out. Vercel supports Python WebSockets, but its function instances do not share this in-memory registry.
 - Booking date checks do not claim exclusive time-slot availability; no concurrency-safe availability model exists.
 
 ## Database relationships

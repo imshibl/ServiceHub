@@ -1,96 +1,133 @@
-# Deploy ServiceHub frontend and backend to Vercel
+# Deploy ServiceHub with Supabase and Vercel
 
-This repository can be deployed as two Vercel projects from the same GitHub repository: one Next.js project rooted at `frontend/`, and one FastAPI project rooted at `backend/`. Use a managed PostgreSQL database; the Docker Compose database is for local development.
+This repository is deployed as two Vercel projects connected to the same Git repository:
 
-Vercel's Python runtime supports FastAPI/ASGI apps and detects the `app` instance in `app/main.py`. See Vercel's [FastAPI deployment guide](https://vercel.com/docs/frameworks/backend/fastapi) and [Python runtime docs](https://vercel.com/docs/functions/runtimes/python).
+- `frontend/`: Next.js web app
+- `backend/`: FastAPI API
 
-## 1. Provision PostgreSQL
+Supabase hosts PostgreSQL. The backend connects to PostgreSQL directly through Supabase's transaction pooler; it does not use Supabase Auth or the Supabase Data API.
 
-Create a managed PostgreSQL database (for example, Neon, Supabase, or another PostgreSQL provider). Use a pooled connection URL if the provider offers one, since Vercel functions can scale across instances. The URL must use the SQLAlchemy psycopg driver format:
+## 1. Create the Supabase database
 
-```text
-postgresql+psycopg://USER:PASSWORD@HOST:5432/DATABASE?sslmode=require
-```
+1. Create a Supabase project and save its database password in a password manager.
+2. In the Supabase dashboard, open **Connect** and choose **Transaction pooler**. This mode is intended for serverless runtimes that create short-lived connections.
+3. Use the displayed host, username, port, and database name. Convert the URL scheme to SQLAlchemy's psycopg form:
 
-Confirm the database provider allows connections from Vercel. Do not use the local Docker database URL in a deployed project.
+   ```text
+   postgresql+psycopg://USER:PASSWORD@POOLER_HOST:6543/postgres?sslmode=require
+   ```
 
-## 2. Deploy the FastAPI backend
+   Use the actual values from Supabase; do not copy this placeholder. URL-encode reserved characters in the password.
+4. The backend configures a one-connection SQLAlchemy pool and disables psycopg prepared statements for compatibility with the shared transaction pooler.
 
-1. In Vercel, add a project and import this GitHub repository.
+For Alembic migrations, use Supabase's **direct connection** or **session pooler**, not the transaction-pooler URL. The direct connection may require IPv6; the session pooler is the alternative when the migration machine cannot reach IPv6. Keep the migration URL private and never put it in the frontend.
+
+## 2. Create and configure the Vercel backend project
+
+1. Import the repository in Vercel.
 2. Set **Root Directory** to `backend`.
-3. Use the FastAPI/Python framework preset detected by Vercel. The app entrypoint is `app/main.py`; dependencies are in `requirements.txt`.
-4. Use Python 3.12 (supported by the project dependencies). Do not set a custom build command unless needed by your Vercel project.
-5. Add these environment variables for **Production**, **Preview**, and **Development** as appropriate:
+3. Let Vercel detect the Python/FastAPI app. It discovers `app/main.py` and the exported FastAPI instance named `app`; dependencies are listed in `requirements.txt`.
+4. The checked-in `.python-version` selects Python 3.12. `vercel.json` sets a 300-second function maximum duration, which also bounds WebSocket connections.
+5. Add these environment variables to the backend Vercel project:
 
-   | Variable | Value |
+   | Variable | Production value |
    |---|---|
-   | `DATABASE_URL` | Managed PostgreSQL connection string using `postgresql+psycopg://` |
-   | `JWT_SECRET_KEY` | Unique, cryptographically random secret; do not use the example or Docker development secret |
+   | `DATABASE_URL` | Supabase transaction-pooler URL in psycopg format, with `sslmode=require` |
+   | `JWT_SECRET_KEY` | A unique, randomly generated secret |
    | `JWT_ALGORITHM` | `HS256` |
-   | `ACCESS_TOKEN_EXPIRE_MINUTES` | `60` (or your chosen access-token lifetime) |
+   | `ACCESS_TOKEN_EXPIRE_MINUTES` | `60` |
    | `REFRESH_TOKEN_EXPIRE_DAYS` | `30` |
    | `REFRESH_COOKIE_SECURE` | `true` |
-   | `REFRESH_COOKIE_SAMESITE` | `none` for separately hosted Vercel domains; see cookie guidance below |
-   | `CORS_ORIGINS` | Exact comma-separated frontend origins, without a trailing slash |
+   | `REFRESH_COOKIE_SAMESITE` | `lax` when using same-site custom subdomains; otherwise see cookie guidance below |
+   | `CORS_ORIGINS` | Exact frontend origin, such as `https://app.example.com` |
 
-   Generate a secret locally, for example with `python -c 'import secrets; print(secrets.token_urlsafe(48))'`, and enter it directly in Vercel's environment-variable UI.
+   Store secrets using Vercel's environment-variable UI or CLI; never commit them or paste them into source files. Configure Preview and Development separately. Do not use the Docker Compose credentials or the development JWT fallback.
+6. Deploy and note the backend origin, for example `https://api.example.com`.
 
-6. Deploy the backend and note the production URL, e.g. `https://servicehub-api.vercel.app`.
+## 3. Run production migrations and create an administrator
 
-### Run the database migration
-
-Run the migration once for the production database before using the deployed API. Install backend dependencies locally and load the backend project's production environment variables with the Vercel CLI:
+Run migrations from a trusted local machine with backend dependencies installed and a private direct/session-pooler database URL:
 
 ```bash
 cd backend
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-npx vercel@latest link
-npx vercel@latest env pull .env.production
+.venv/bin/alembic upgrade head
+```
+
+Provide the migration `DATABASE_URL` through your local environment or an ignored `.env.production` file. If using that file, load it into the shell before running Alembic:
+
+```bash
 set -a
 source .env.production
 set +a
 .venv/bin/alembic upgrade head
 ```
 
-The root `.gitignore` excludes `.env.production`; never commit pulled Vercel environment files. Repeat `alembic upgrade head` as a release step whenever new migrations are introduced. Do not run demo seeding in production unless you deliberately want the public demo accounts and sample data.
+Do not replace the Vercel runtime's transaction-pooler URL with the direct migration URL.
 
-Create a production admin explicitly using the [admin creation command](../backend/app/core/create_admin.py), with a unique strong password and the production environment loaded.
+Create a production admin explicitly using the [admin creation command](../backend/app/core/create_admin.py), connected to the same database. Do **not** run the demo seed script in production; it creates public demo credentials and sample records.
 
-Verify:
+Verify the API is live:
 
 ```text
-https://<backend-domain>/health
-https://<backend-domain>/docs
+https://<backend-origin>/health
+https://<backend-origin>/docs
 ```
 
-## 3. Deploy the Next.js frontend
+## 4. Create and configure the Vercel frontend project
 
-1. Add a second Vercel project using the same GitHub repository.
-2. Set **Root Directory** to `frontend` and framework preset to **Next.js**.
-3. Add `NEXT_PUBLIC_API_URL` for each environment. Set it to the backend origin only, e.g. `https://servicehub-api.vercel.app` (no trailing slash).
-4. Deploy. `NEXT_PUBLIC_API_URL` is embedded during the frontend build, so redeploy after changing it.
-5. Copy the frontend's production origin, e.g. `https://servicehub.vercel.app`, into the backend's `CORS_ORIGINS`, then redeploy the backend.
+1. Import the same repository again as a second Vercel project.
+2. Set **Root Directory** to `frontend` and use the Next.js framework preset.
+3. Set `NEXT_PUBLIC_API_URL` to the backend **origin only**, with no trailing slash or `/api/v1` suffix. For example:
 
-The frontend requests the API with credentials so the refresh cookie is sent; the backend CORS configuration already allows credentials and explicit origins. Add each Preview origin that should be able to access the API to `CORS_ORIGINS` and redeploy the backend.
+   ```text
+   https://api.example.com
+   ```
 
-## 4. Refresh-cookie and domain configuration
+   This value is embedded during the frontend build, so redeploy after changing it.
+4. Deploy and note the frontend origin.
+5. Add that exact origin to the backend's `CORS_ORIGINS`, then redeploy the backend. For multiple allowed origins, use a comma-separated list. Do not use `*` with credentialed requests.
 
-For separate `*.vercel.app` frontend/backend hostnames, configure `REFRESH_COOKIE_SECURE=true` and `REFRESH_COOKIE_SAMESITE=none`. Browsers increasingly restrict third-party cookies, so a custom domain with frontend and API subdomains under the same registrable domain (for example, `app.example.com` and `api.example.com`) is recommended. In that same-site setup, `REFRESH_COOKIE_SAMESITE=lax` may be used, while `REFRESH_COOKIE_SECURE` remains `true`.
+Vercel may create a deployment for each project on a repository change. Configure Preview origins deliberately; arbitrary preview hostnames should not be broadly allowed in production.
 
-The refresh endpoint validates the `Origin` against `CORS_ORIGINS`. Use the exact frontend origin (scheme + host + optional port), not a wildcard.
+## 5. Domains and refresh cookies
 
-## 5. WebSocket status updates on Vercel
+The browser sends the access token in the `Authorization` header and uses credentials for the HttpOnly refresh cookie. The backend must allow the exact frontend origin and credentials.
 
-Vercel Functions support WebSockets on Fluid Compute; see Vercel's [WebSocket guide](https://vercel.com/kb/guide/do-vercel-serverless-functions-support-websocket-connections). The frontend derives the WebSocket URL from `NEXT_PUBLIC_API_URL` and reconnects after function timeouts.
+Recommended production domains:
 
-**Important scaling limitation:** the current booking event manager is in-process memory. Vercel may route a WebSocket and a later booking-status HTTP request to different function instances, so cross-instance notifications are not reliable. For production-grade live updates on Vercel, replace the in-memory manager with shared pub/sub (or another shared event transport) before claiming realtime delivery. Until then, the REST API remains functional; reliable WebSocket delivery is not guaranteed in a serverless deployment.
+```text
+Frontend: https://app.example.com
+Backend:  https://api.example.com
+```
 
-## 6. Final smoke checks
+These are separate origins for CORS but are same-site under the same registrable domain, so use `REFRESH_COOKIE_SECURE=true` and usually `REFRESH_COOKIE_SAMESITE=lax`.
 
-- Open the frontend production URL and sign in with an administrator created for production.
-- Check the API at `/health` and `/docs`.
-- Verify customer registration/login, service listing, booking creation, and admin booking status changes.
-- Confirm the browser accepts the refresh cookie and can call `/api/v1/auth/refresh`.
-- Check Vercel function logs for database connection, CORS, or migration errors.
-- Do not use the checked-in demo credentials on a public deployment.
+Using unrelated domains may require `REFRESH_COOKIE_SAMESITE=none` and `Secure`; browser third-party-cookie restrictions can still block refresh cookies. Prefer custom subdomains over separate `*.vercel.app` domains for production sessions. The refresh endpoint also checks the request `Origin` against `CORS_ORIGINS`.
+
+## 6. Realtime notifications
+
+Vercel supports WebSockets for Python ASGI applications, including FastAPI. Connections are pinned to one function instance and close when the function reaches its maximum duration; the frontend reconnects after a close.
+
+The backend's current `BookingEventManager` stores sockets in process memory. If the customer's WebSocket and the admin's status-update request are handled by different function instances, the status event cannot reach that customer. Vercel's WebSocket support enables the connection; it does not share Python process memory across instances.
+
+The current deployment can use WebSockets without Redis, but notifications are best-effort across Vercel function instances. Refresh booking data through REST after reconnecting. If reliable cross-instance fan-out becomes a requirement, add a shared event transport; for durable delivery, use a transactional outbox and notification store.
+
+## 7. Smoke test
+
+1. Confirm `/health` and `/docs` respond on the API domain.
+2. Open the frontend and register a customer.
+3. Sign in as a production admin created for this database.
+4. Verify public service listing, booking creation, admin status transition, and customer booking detail.
+5. Confirm the browser can refresh its session through `/api/v1/auth/refresh`.
+6. Test the WebSocket update in the production browser and inspect function logs. Test reconnects and confirm booking data refreshes from REST.
+7. Check Vercel logs and Supabase connection metrics for connection, SSL, CORS, or migration failures.
+
+## Official references
+
+- [Vercel FastAPI deployment](https://vercel.com/docs/frameworks/backend/fastapi)
+- [Vercel Python runtime](https://vercel.com/docs/functions/runtimes/python)
+- [Vercel Python WebSocket support announcement](https://vercel.com/changelog/websocket-support-is-now-available-for-python-functions)
+- [Vercel WebSockets on Functions](https://vercel.com/kb/guide/do-vercel-serverless-functions-support-websocket-connections)
+- [Supabase PostgreSQL connection methods](https://supabase.com/docs/guides/database/connecting-to-postgres)
