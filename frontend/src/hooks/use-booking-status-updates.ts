@@ -2,8 +2,8 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { api, getToken } from "@/lib/api";
-import type { BookingStatus, User } from "@/lib/types";
+import { getToken } from "@/lib/api";
+import type { Booking, BookingStatus, PaginatedResponse } from "@/lib/types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 const SOCKET_URL = API_URL.replace(/^http/, "ws") + "/api/v1/ws/bookings";
@@ -47,12 +47,7 @@ export function useBookingStatusUpdates(
     let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
     let reconnectDelay = 1000;
 
-    const connect = async () => {
-      try {
-        await api<User>("/api/v1/auth/me");
-      } catch {
-        return;
-      }
+    const connect = () => {
       if (!active) return;
       const token = getToken();
       if (!token) return;
@@ -71,10 +66,21 @@ export function useBookingStatusUpdates(
         }
         if (!isBookingStatusEvent(payload)) return;
         setLatestUpdate(payload);
-        void queryClient.invalidateQueries({ queryKey: ["admin-bookings"] });
-        void queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
-        void queryClient.invalidateQueries({ queryKey: ["my-bookings-page"] });
-        void queryClient.invalidateQueries({ queryKey: ["booking"] });
+        for (const queryKey of [["admin-bookings"], ["my-bookings"], ["my-bookings-page"]]) {
+          queryClient.setQueryData<PaginatedResponse<Booking>>(queryKey, (current) =>
+            current && {
+              ...current,
+              items: current.items.map((booking) =>
+                booking.id === payload.booking_id
+                  ? { ...booking, status: payload.status }
+                  : booking,
+              ),
+            },
+          );
+        }
+        queryClient.setQueryData<Booking>(["booking", payload.booking_id], (current) =>
+          current ? { ...current, status: payload.status } : current,
+        );
         void queryClient.invalidateQueries({ queryKey: ["admin-dashboard"] });
       };
       socket.onclose = () => {
@@ -86,7 +92,7 @@ export function useBookingStatusUpdates(
       };
     };
 
-    void connect();
+    connect();
     return () => {
       active = false;
       if (reconnectTimer) clearTimeout(reconnectTimer);
