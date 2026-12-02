@@ -209,11 +209,19 @@ See [docs/API.md](docs/API.md) for endpoint details. The interactive OpenAPI spe
 
 ## Application screenshots
 
-Captured from the running local application:
+Captured from the running local application with synthetic demo data:
+
+### Customer dashboard
+
+![Customer dashboard](docs/screenshots/customer-dashboard.png)
 
 ### Customer service catalog
 
 ![Customer service catalog](docs/screenshots/customer-services.png)
+
+### Customer bookings
+
+![Customer bookings](docs/screenshots/customer-bookings.png)
 
 ### Administrator dashboard
 
@@ -226,6 +234,10 @@ Captured from the running local application:
 ### Administrator service management
 
 ![Administrator service management](docs/screenshots/admin-services.png)
+
+### Administrator customer management
+
+![Administrator customer management](docs/screenshots/admin-customers.png)
 
 ### Sign-in page
 
