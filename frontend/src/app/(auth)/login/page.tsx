@@ -10,8 +10,8 @@ import { toast } from "sonner";
 import Link from "next/link";
 import { Eye, EyeOff } from "lucide-react";
 import { AuthShell } from "@/components/auth-shell";
-import { api, setToken } from "@/lib/api";
-import type { TokenResponse, User } from "@/lib/types";
+import { api, getRoleFromAccessToken, setToken } from "@/lib/api";
+import type { TokenResponse } from "@/lib/types";
 
 const schema = z.object({ email: z.string().email(), password: z.string().min(1) });
 type FormValues = z.infer<typeof schema>;
@@ -25,10 +25,10 @@ export default function LoginPage() {
   async function submit(values: FormValues) {
     try {
       const token = await api<TokenResponse>("/api/v1/auth/login", { method: "POST", body: JSON.stringify(values) });
+      const role = getRoleFromAccessToken(token.access_token);
       setToken(token.access_token);
-      const user = await api<User>("/api/v1/auth/me");
       queryClient.clear();
-      router.replace(user.role === "ADMIN" ? "/admin/dashboard" : "/dashboard");
+      router.replace(role === "ADMIN" ? "/admin/dashboard" : "/dashboard");
       toast.success("Signed in successfully");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Sign in failed");

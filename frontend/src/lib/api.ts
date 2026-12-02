@@ -1,5 +1,6 @@
-export type ApiError = { error: { code: string; message: string } };
+import type { Role } from "@/lib/types";
 
+export type ApiError = { error: { code: string; message: string } };
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 let refreshRequest: Promise<string | null> | null = null;
 
@@ -14,6 +15,26 @@ export function setToken(token: string): void {
 
 export function clearToken(): void {
   window.localStorage.removeItem("servicehub_token");
+}
+
+export function getRoleFromAccessToken(token: string): Role {
+  const encodedPayload = token.split(".")[1];
+  if (!encodedPayload) throw new Error("Invalid access token");
+
+  const base64Payload = encodedPayload.replace(/-/g, "+").replace(/_/g, "/");
+  let claims: unknown;
+  try {
+    claims = JSON.parse(atob(base64Payload.padEnd(Math.ceil(base64Payload.length / 4) * 4, "=")));
+  } catch {
+    throw new Error("Invalid access token");
+  }
+
+  if (typeof claims !== "object" || claims === null || !("role" in claims)) {
+    throw new Error("Invalid access token");
+  }
+  const role = claims.role;
+  if (role !== "ADMIN" && role !== "CUSTOMER") throw new Error("Invalid access token");
+  return role;
 }
 
 async function refreshAccessToken(): Promise<string | null> {
