@@ -163,7 +163,9 @@ These are created by `python -m app.db.seed`:
 - Admin: `admin@servicehub.demo` / `Admin123!`
 - Customer: `customer@servicehub.demo` / `Customer123!`
 
-Demo credentials are for local development only.
+These credentials are for local development only.
+
+For this prod test project, demo access credentials are available in the video submitted through google forms, at the last part of the video.
 
 ## Tests
 
