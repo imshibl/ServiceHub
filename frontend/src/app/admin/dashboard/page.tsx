@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { Activity, CalendarDays, Users, Wrench } from "lucide-react";
+import { Shimmer } from "@/components/shimmer";
 import { api } from "@/lib/api";
 
 type Dashboard = Record<string, number>;
@@ -24,7 +25,7 @@ export default function AdminDashboard() {
         {cards.map(([label, value, Icon, colorClass]) => (
           <div key={String(label)} className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
             <div className={`grid size-10 place-items-center rounded-xl ${String(colorClass)}`}><Icon size={19} /></div>
-            <p className="mt-5 text-sm font-medium text-slate-500">{label}</p><p className="mt-1 text-3xl font-bold tracking-tight text-slate-950">{value ?? (result.isPending ? "…" : "—")}</p>
+            <p className="mt-5 text-sm font-medium text-slate-500">{label}</p>{result.isPending ? <Shimmer className="mt-2 h-9 w-20" /> : <p className="mt-1 text-3xl font-bold tracking-tight text-slate-950">{value ?? "—"}</p>}
           </div>
         ))}
       </div>

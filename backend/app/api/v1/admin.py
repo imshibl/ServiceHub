@@ -70,7 +70,7 @@ def users(
     _admin=Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> PaginatedResponse[UserResponse]:
-    items, total = UserRepository(db).list(page, page_size, search)
+    items, total = UserRepository(db).list_customers(page, page_size, search)
     return PaginatedResponse(
         items=[UserResponse.model_validate(item) for item in items],
         total=total,

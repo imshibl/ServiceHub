@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useState } from "react";
 import { Plus, X } from "lucide-react";
+import { LoadingRegion, Shimmer } from "@/components/shimmer";
 import { api } from "@/lib/api";
 import type { PaginatedResponse, Service } from "@/lib/types";
 
@@ -58,7 +59,7 @@ export default function AdminServicesPage() {
           <button disabled={create.isPending} className="self-end rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60">{create.isPending ? "Creating…" : "Create service"}</button>
         </form>
       )}
-      {services.isPending && <div className="mt-6 h-48 animate-pulse rounded-2xl bg-white" />}
+      {services.isPending && <LoadingRegion label="Loading services" className="mt-6 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm"><div className="flex gap-6 bg-slate-50 p-5">{[1,2,3,4,5].map((n) => <Shimmer key={n} className="h-4 flex-1" />)}</div>{[1,2,3,4].map((n) => <div key={n} className="flex gap-6 border-t border-slate-100 px-5 py-5">{[1,2,3,4,5].map((cell) => <Shimmer key={cell} className="h-4 flex-1" />)}</div>)}</LoadingRegion>}
       {services.isError && <p role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{services.error.message}</p>}
       <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-sm">
         <table className="w-full text-left text-sm">

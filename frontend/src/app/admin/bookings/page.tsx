@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { LoadingRegion, Shimmer } from "@/components/shimmer";
 import { StatusBadge } from "@/components/status";
 import { api } from "@/lib/api";
 import type { Booking, BookingStatus, PaginatedResponse } from "@/lib/types";
@@ -33,7 +34,7 @@ export default function AdminBookingsPage() {
     <>
       <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-blue-700">Service activity</p><h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950">Bookings</h1><p className="mt-2 text-sm text-slate-500">Review customer appointments and update their status.</p></div>
       {bookings.isError && <p role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{bookings.error.message}</p>}
-      {bookings.isPending && <div className="mt-6 h-56 animate-pulse rounded-2xl bg-white" />}
+      {bookings.isPending && <LoadingRegion label="Loading bookings" className="mt-6 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm"><div className="flex gap-6 bg-slate-50 p-5">{[1,2,3,4].map((n) => <Shimmer key={n} className="h-4 flex-1" />)}</div>{[1,2,3,4].map((n) => <div key={n} className="flex gap-6 border-t border-slate-100 px-5 py-5">{[1,2,3,4].map((cell) => <Shimmer key={cell} className="h-4 flex-1" />)}</div>)}</LoadingRegion>}
       <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-sm">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-slate-200 bg-slate-50/80 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3.5">Customer</th><th className="px-5 py-3.5">Service</th><th className="px-5 py-3.5">Schedule</th><th className="px-5 py-3.5">Status</th></tr></thead>

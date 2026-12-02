@@ -2,7 +2,7 @@ from sqlalchemy import select
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.db.models.user import User
+from app.db.models.user import User, UserRole
 
 
 class UserRepository:
@@ -20,8 +20,8 @@ class UserRepository:
         self.db.flush()
         return user
 
-    def list(self, page: int, page_size: int, search: str | None) -> tuple[list[User], int]:
-        stmt = select(User).order_by(User.created_at.desc())
+    def list_customers(self, page: int, page_size: int, search: str | None) -> tuple[list[User], int]:
+        stmt = select(User).where(User.role == UserRole.CUSTOMER).order_by(User.created_at.desc())
         if search:
             pattern = f"%{search.lower()}%"
             stmt = stmt.where(User.email.ilike(pattern))

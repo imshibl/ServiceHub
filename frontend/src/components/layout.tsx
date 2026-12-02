@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CalendarDays, LayoutDashboard, LogOut, Sparkles, Users, Wrench } from "lucide-react";
 import { api, clearToken } from "@/lib/api";
+import { Shimmer } from "@/components/shimmer";
 import type { User } from "@/lib/types";
 import { useBookingStatusUpdates } from "@/hooks/use-booking-status-updates";
 import { BookingUpdateDialog } from "@/components/booking-update-dialog";
@@ -118,8 +119,7 @@ export function AppLayout({ children, admin = false }: { children: ReactNode; ad
           </div>
           <div className="flex items-center gap-3">
             <div className="hidden text-right sm:block">
-              <p className="text-sm font-semibold text-slate-900">{user?.name ?? "Your account"}</p>
-              <p className="text-xs text-slate-500">{user?.email ?? "Loading profile…"}</p>
+              {user ? <><p className="text-sm font-semibold text-slate-900">{user.name}</p><p className="text-xs text-slate-500">{user.email}</p></> : <><Shimmer className="ml-auto h-4 w-28" /><Shimmer className="ml-auto mt-1.5 h-3 w-40" /></>}
             </div>
             <div className="grid size-9 place-items-center rounded-full bg-blue-100 text-xs font-bold text-blue-700" aria-label={user ? `Signed in as ${user.name}` : "Loading account"}>
               {initials ?? "••"}

@@ -30,6 +30,25 @@ def test_admin_authorization(db, client):
     assert client.get("/api/v1/admin/dashboard", headers=header(admin)).status_code == 200
 
 
+def test_admin_customer_list_excludes_admin_accounts(db, client):
+    admin = add_admin(db)
+    customer = User(
+        name="Customer",
+        email="customer@test.local",
+        password_hash=hash_password("Password123"),
+        role=UserRole.CUSTOMER,
+    )
+    db.add(customer)
+    db.commit()
+
+    response = client.get("/api/v1/admin/users?page_size=100", headers=header(admin))
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == 1
+    assert [user["email"] for user in data["items"]] == ["customer@test.local"]
+
+
 def test_valid_and_invalid_status_transitions(db, client):
     admin = add_admin(db)
     customer = User(name="Customer", email="customer@test.local", password_hash=hash_password("Password123"), role=UserRole.CUSTOMER)

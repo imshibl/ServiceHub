@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Suspense } from "react";
 import { toast } from "sonner";
+import { LoadingRegion, Shimmer } from "@/components/shimmer";
 import { api } from "@/lib/api";
 import type { Booking, PaginatedResponse, Service } from "@/lib/types";
 
@@ -15,6 +16,18 @@ const schema = z.object({
   start_time: z.string().min(1),
   customer_notes: z.string().max(2000).optional(),
 });
+
+function ServiceDetailSkeleton() {
+  return (
+    <LoadingRegion label="Loading service details" className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
+        <div className="bg-blue-800 p-8"><Shimmer className="h-4 w-28 bg-blue-700" /><Shimmer className="mt-4 h-9 w-3/5 bg-blue-700" /><Shimmer className="mt-3 h-4 w-2/5 bg-blue-700" /></div>
+        <div className="p-8"><Shimmer className="h-4 w-full" /><Shimmer className="mt-3 h-4 w-5/6" /><div className="mt-8 grid grid-cols-2 gap-3"><Shimmer className="h-20 rounded-xl" /><Shimmer className="h-20 rounded-xl" /></div></div>
+      </div>
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-7"><Shimmer className="h-6 w-2/3" /><Shimmer className="mt-3 h-4 w-full" /><Shimmer className="mt-8 h-11 w-full rounded-xl" /><Shimmer className="mt-4 h-11 w-full rounded-xl" /><Shimmer className="mt-4 h-28 w-full rounded-xl" /><Shimmer className="mt-6 h-12 w-full rounded-xl" /></div>
+    </LoadingRegion>
+  );
+}
 
 function ServiceDetailContent() {
   const params = useParams<{ id: string }>();
@@ -40,7 +53,7 @@ function ServiceDetailContent() {
     },
     onError: (error) => toast.error(error.message),
   });
-  if (service.isPending) return <div className="grid gap-6 lg:grid-cols-[1fr_380px]"><div className="h-80 animate-pulse rounded-2xl bg-white" /><div className="h-96 animate-pulse rounded-2xl bg-white" /></div>;
+  if (service.isPending) return <ServiceDetailSkeleton />;
   if (service.isError || !service.data) return <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Service unavailable</p>;
   return (
     <>
@@ -65,7 +78,7 @@ function ServiceDetailContent() {
 
 export default function ServiceDetailPage() {
   return (
-    <Suspense fallback={<div className="grid gap-6 lg:grid-cols-[1fr_380px]"><div className="h-80 animate-pulse rounded-2xl bg-white" /><div className="h-96 animate-pulse rounded-2xl bg-white" /></div>}>
+    <Suspense fallback={<ServiceDetailSkeleton />}>
       <ServiceDetailContent />
     </Suspense>
   );

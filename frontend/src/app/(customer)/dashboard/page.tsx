@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, Wrench } from "lucide-react";
 import Link from "next/link";
+import { LoadingRegion, Shimmer } from "@/components/shimmer";
 import { api } from "@/lib/api";
 import type { PaginatedResponse, Booking } from "@/lib/types";
 
@@ -23,7 +24,7 @@ export default function CustomerDashboard() {
       <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(260px,0.6fr)]">
         <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex items-center justify-between gap-3"><div><p className="text-sm font-semibold text-slate-500">Recent activity</p><h2 className="mt-1 text-xl font-bold tracking-tight text-slate-950">Your bookings</h2></div><Link href="/bookings" className="text-sm font-semibold text-blue-700 hover:text-blue-800">View all <span aria-hidden="true">→</span></Link></div>
-          {bookings.isPending && <div className="mt-5 space-y-3">{[1,2].map((n) => <div key={n} className="h-16 animate-pulse rounded-xl bg-slate-100" />)}</div>}
+          {bookings.isPending && <LoadingRegion label="Loading recent bookings" className="mt-5 space-y-3">{[1,2].map((n) => <div key={n} className="flex items-center justify-between rounded-xl border border-slate-100 p-4"><div className="flex-1"><Shimmer className="h-4 w-2/5" /><Shimmer className="mt-2 h-3 w-1/4" /></div><Shimmer className="h-6 w-24 rounded-full" /></div>)}</LoadingRegion>}
           {bookings.isError && <p role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-700">{bookings.error.message}</p>}
           {bookings.data?.items.length === 0 && <p className="mt-5 rounded-xl bg-slate-50 p-5 text-sm text-slate-500">No bookings yet. Find a service to make your first booking.</p>}
           <div className="mt-4 space-y-2">
@@ -39,7 +40,7 @@ export default function CustomerDashboard() {
           <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
             <div className="grid size-11 place-items-center rounded-xl bg-blue-50 text-blue-700"><CalendarDays size={20} /></div>
             <p className="mt-5 text-sm font-medium text-slate-500">All-time bookings</p>
-            <p className="mt-1 text-4xl font-bold tracking-tight text-slate-950">{bookings.data?.total ?? "—"}</p>
+            {bookings.isPending ? <Shimmer className="mt-2 h-10 w-20" /> : <p className="mt-1 text-4xl font-bold tracking-tight text-slate-950">{bookings.data?.total ?? "—"}</p>}
             <p className="mt-2 text-sm text-slate-500">Your service history at a glance.</p>
           </div>
           <Link href="/services" className="group flex items-center justify-between rounded-2xl border border-blue-100 bg-blue-50/60 p-5 transition hover:bg-blue-50">

@@ -4,9 +4,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Suspense } from "react";
+import { LoadingRegion, Shimmer } from "@/components/shimmer";
 import { StatusBadge } from "@/components/status";
 import { api } from "@/lib/api";
 import type { Booking, PaginatedResponse } from "@/lib/types";
+
+function BookingDetailSkeleton() {
+  return (
+    <LoadingRegion label="Loading booking details" className="max-w-3xl rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
+      <Shimmer className="h-4 w-28" /><Shimmer className="mt-3 h-8 w-2/3" />
+      <div className="mt-8 grid gap-6 border-t border-slate-100 pt-6 sm:grid-cols-2">{[1,2,3,4].map((n) => <div key={n}><Shimmer className="h-3 w-16" /><Shimmer className="mt-2 h-5 w-28" /></div>)}</div>
+    </LoadingRegion>
+  );
+}
 
 function BookingDetailContent() {
   const params = useParams<{ id: string }>();
@@ -50,7 +60,7 @@ function BookingDetailContent() {
       toast.error(error.message);
     },
   });
-  if (booking.isPending) return <div className="h-64 max-w-2xl animate-pulse rounded-2xl bg-white" />;
+  if (booking.isPending) return <BookingDetailSkeleton />;
   if (booking.isError || !booking.data) return <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">Booking unavailable</p>;
   const data = booking.data;
   const canCancel = data.status === "PENDING" || data.status === "CONFIRMED";
@@ -74,7 +84,7 @@ function BookingDetailContent() {
 
 export default function BookingDetailPage() {
   return (
-    <Suspense fallback={<div className="h-64 max-w-3xl animate-pulse rounded-2xl bg-white" />}>
+    <Suspense fallback={<BookingDetailSkeleton />}>
       <BookingDetailContent />
     </Suspense>
   );
